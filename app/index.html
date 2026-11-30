@@ -1,17 +1,255 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PlanifyKOF</title>
-<meta http-equiv="refresh" content="0; url=https://planifykof.com/">
-<script>location.replace("https://planifykof.com/");</script>
-<style>
-body { font-family: sans-serif; background: #F2F0EA; color: #111; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; text-align: center; }
-a { color: #E4122A; font-weight: 700; }
-</style>
+<!DOCTYPE html><html><head>
+  <base href="/PlanifyKof-web/app/">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="PlanifyKOF">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <title>PlanifyKOF</title>
+  <link rel="manifest" href="manifest.json">
+
+  <script>
+    var flet = {
+      pyodide: true,
+      multiView: false,
+      noCdn: "False".toLowerCase() == "true",
+      webSocketEndpoint: "/ws",
+      entrypointBaseUrl: "/",
+      assetBase: "/",
+      routeUrlStrategy: "path",
+      canvasKitBaseUrl: "/canvaskit/",
+      // .mjs is required: python-worker.js is a module worker and loads
+      // the runtime via dynamic `import()`. Pyodide >= 0.29 also refuses
+      // to run in classic workers. Use the local copy that `flet build`
+      // drops into web/pyodide/ when --no-cdn is set; otherwise pull
+      // from jsdelivr so the build artifact can stay slim.
+      
+      pyodideUrl: "https://cdn.jsdelivr.net/pyodide/v314.0.3/full/pyodide.mjs",
+      
+      pythonModuleName: "main",
+      webRenderer: "canvaskit",
+      fontFallbackBaseUrl: "assets/fonts/", // for Noto Emoji, use Google CDN
+      appPackageUrl: "assets/app/app.zip"
+    }
+
+    flet.flutterAppLoaded = new Promise((resolve) => {
+      flet.flutterAppResolve = resolve;
+    });
+
+    flet.flutterAppLoaded.then((flutterApp) => {
+      console.log("Flutter app loaded");
+    });
+  </script>
+  <script src="python.js"></script>
+  <style id="splash-screen-style">
+    html {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      background-color: #000000;
+          background-size: 100% 100%;
+    }
+
+    .center {
+      margin: 0;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      -ms-transform: translate(-50%, -50%);
+      transform: translate(-50%, -50%);
+    }
+
+    .contain {
+      display:block;
+      width:100%; height:100%;
+      object-fit: contain;
+    }
+
+    .stretch {
+      display:block;
+      width:100%; height:100%;
+    }
+
+    .cover {
+      display:block;
+      width:100%; height:100%;
+      object-fit: cover;
+    }
+
+    .bottom {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      -ms-transform: translate(-50%, 0);
+      transform: translate(-50%, 0);
+    }
+
+    .bottomLeft {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+    }
+
+    .bottomRight {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background-color: #000000;
+          }
+    }
+  </style>
+  <script id="splash-screen-script">
+    function removeSplashFromWeb() {
+      document.getElementById("splash")?.remove();
+      document.getElementById("splash-branding")?.remove();
+      document.body.style.background = "transparent";
+    }
+  </script>
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
 </head>
+
 <body>
-<p>PlanifyKOF cambió de dirección.<br><a href="https://planifykof.com/">planifykof.com</a></p>
-</body>
-</html>
+<div id="guia-ios" role="dialog" aria-label="Instalar PlanifyKOF" style="display:none">
+<style>
+#guia-ios{--blanco:#fff;--papel:#F5F5F3;--linea:#E6E6E2;--tinta:#0A0A0A;--suave:#55554F;--gris:#6A6A66;--rojo:#E4122A;
+position:fixed;inset:0;z-index:2147483000;background:var(--blanco);color:var(--tinta);font-family:Inter,-apple-system,"Segoe UI",Arial,sans-serif;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#guia-ios *{box-sizing:border-box;margin:0;padding:0}
+#guia-ios .w{max-width:420px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;min-height:100%}
+#guia-ios h1{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em}#guia-ios h1 span{color:var(--rojo)}
+#guia-ios .sub{color:var(--suave);font-size:14px;margin-top:6px}
+#guia-ios .marca{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:var(--gris);font-weight:600}
+#guia-ios .marca i{width:18px;height:18px;border-radius:4px;background:var(--rojo);display:block}
+#guia-ios .vent{align-self:center;width:280px;height:330px;border:1px solid var(--linea);border-radius:20px;position:relative;overflow:hidden;background:var(--papel);flex:none}
+#guia-ios .esc{position:absolute;inset:0;opacity:0}
+#guia-ios .cap{position:absolute;left:0;top:0;width:280px;height:571px}
+#guia-ios .cap img{display:block;width:280px;height:571px}
+#guia-ios .ring{position:absolute;border:3px solid var(--rojo);animation:gpulso 1.2s ease-out infinite;pointer-events:none;display:block}
+@keyframes gpulso{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.18);opacity:0}}
+#guia-ios .fin{background:var(--papel)}
+#guia-ios .cel{position:absolute;left:24px;right:24px;top:46px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 14px}
+#guia-ios .cel b{aspect-ratio:1;border-radius:14px;background:var(--linea);display:block}
+#guia-ios .nuevo{position:relative;aspect-ratio:1}#guia-ios .nuevo img{width:100%;height:100%;border-radius:14px;object-fit:cover;display:block}
+#guia-ios ol{list-style:none;display:flex;flex-direction:column;gap:6px}
+#guia-ios .fila{display:flex;align-items:center;gap:12px;border:1px solid var(--linea);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.25}
+#guia-ios .fila b{font-weight:700}
+#guia-ios .n{width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none;font-family:"JetBrains Mono",ui-monospace,monospace}
+#guia-ios .acc{margin-top:auto;display:flex;flex-direction:column;gap:6px;align-items:stretch;padding-top:6px}
+#guia-ios button{font:inherit;cursor:pointer;border-radius:6px;height:48px;font-weight:600;font-size:15px}
+#guia-ios .pri{background:var(--tinta);color:#fff;border:0}
+#guia-ios .sec{background:none;border:0;color:var(--suave);height:36px;font-size:13px;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){#guia-ios *{animation-duration:0s!important}#guia-ios .esc0{opacity:1}}
+@keyframes esc0{0%,19.30%{opacity:1}20.00%,100%{opacity:0}}
+@keyframes fila0{0%,0.00%{background:var(--blanco);border-color:var(--linea)}0.00%,19.30%{background:var(--papel);border-color:var(--tinta)}20.00%,100%{background:var(--blanco);border-color:var(--linea)}}
+@keyframes num0{0%,0.00%{background:var(--papel);color:var(--gris)}0.00%,19.30%{background:var(--rojo);color:#fff}20.00%,100%{background:var(--papel);color:var(--gris)}}
+.esc0{animation:esc0 20s infinite}.fila0{animation:fila0 20s infinite}.fila0 .n{animation:num0 20s infinite}
+@keyframes zoom0{0%,0.00%{transform:translate(0.0px,-241.0px) scale(1)}7.00%{transform:translate(0.0px,-241.0px) scale(1)}14.00%,100%{transform:translate(-280.0px,-812.0px) scale(2.0)}}
+.zoom0{animation:zoom0 20s cubic-bezier(.4,0,.2,1) infinite;transform-origin:0 0}
+@keyframes esc1{0%,19.30%{opacity:0}20.00%,39.30%{opacity:1}40.00%,100%{opacity:0}}
+@keyframes fila1{0%,19.30%{background:var(--blanco);border-color:var(--linea)}20.00%,39.30%{background:var(--papel);border-color:var(--tinta)}40.00%,100%{background:var(--blanco);border-color:var(--linea)}}
+@keyframes num1{0%,19.30%{background:var(--papel);color:var(--gris)}20.00%,39.30%{background:var(--rojo);color:#fff}40.00%,100%{background:var(--papel);color:var(--gris)}}
+.esc1{animation:esc1 20s infinite}.fila1{animation:fila1 20s infinite}.fila1 .n{animation:num1 20s infinite}
+@keyframes zoom1{0%,20.00%{transform:translate(0.0px,-156.1px) scale(1)}27.00%{transform:translate(0.0px,-156.1px) scale(1)}34.00%,100%{transform:translate(-197.3px,-445.1px) scale(1.9)}}
+.zoom1{animation:zoom1 20s cubic-bezier(.4,0,.2,1) infinite;transform-origin:0 0}
+@keyframes esc2{0%,39.30%{opacity:0}40.00%,59.30%{opacity:1}60.00%,100%{opacity:0}}
+@keyframes fila2{0%,39.30%{background:var(--blanco);border-color:var(--linea)}40.00%,59.30%{background:var(--papel);border-color:var(--tinta)}60.00%,100%{background:var(--blanco);border-color:var(--linea)}}
+@keyframes num2{0%,39.30%{background:var(--papel);color:var(--gris)}40.00%,59.30%{background:var(--rojo);color:#fff}60.00%,100%{background:var(--papel);color:var(--gris)}}
+.esc2{animation:esc2 20s infinite}.fila2{animation:fila2 20s infinite}.fila2 .n{animation:num2 20s infinite}
+@keyframes zoom2{0%,40.00%{transform:translate(0.0px,-241.0px) scale(1)}47.00%{transform:translate(0.0px,-241.0px) scale(1)}54.00%,100%{transform:translate(0.0px,-640.7px) scale(1.7)}}
+.zoom2{animation:zoom2 20s cubic-bezier(.4,0,.2,1) infinite;transform-origin:0 0}
+@keyframes esc3{0%,59.30%{opacity:0}60.00%,79.30%{opacity:1}80.00%,100%{opacity:0}}
+@keyframes fila3{0%,59.30%{background:var(--blanco);border-color:var(--linea)}60.00%,79.30%{background:var(--papel);border-color:var(--tinta)}80.00%,100%{background:var(--blanco);border-color:var(--linea)}}
+@keyframes num3{0%,59.30%{background:var(--papel);color:var(--gris)}60.00%,79.30%{background:var(--rojo);color:#fff}80.00%,100%{background:var(--papel);color:var(--gris)}}
+.esc3{animation:esc3 20s infinite}.fila3{animation:fila3 20s infinite}.fila3 .n{animation:num3 20s infinite}
+@keyframes zoom3{0%,60.00%{transform:translate(0.0px,0.0px) scale(1)}67.00%{transform:translate(0.0px,0.0px) scale(1)}74.00%,100%{transform:translate(0.0px,0.0px) scale(1.0)}}
+.zoom3{animation:zoom3 20s cubic-bezier(.4,0,.2,1) infinite;transform-origin:0 0}
+@keyframes esc4{0%,79.30%{opacity:0}80.00%,99.30%{opacity:1}100.00%,100%{opacity:0}}
+@keyframes fila4{0%,79.30%{background:var(--blanco);border-color:var(--linea)}80.00%,99.30%{background:var(--papel);border-color:var(--tinta)}100.00%,100%{background:var(--blanco);border-color:var(--linea)}}
+@keyframes num4{0%,79.30%{background:var(--papel);color:var(--gris)}80.00%,99.30%{background:var(--rojo);color:#fff}100.00%,100%{background:var(--papel);color:var(--gris)}}
+.esc4{animation:esc4 20s infinite}.fila4{animation:fila4 20s infinite}.fila4 .n{animation:num4 20s infinite}
+</style>
+<div class="w">
+<div class="marca"><i></i>PLANTA BARRANQUILLA</div>
+<div><h1>Instala la <span>app</span></h1><p class="sub">Son 4 toques. Dura 20 segundos.</p></div>
+<div class="vent">
+<div class="esc esc0"><div class="zoom0 cap"><img src="guia/p1.webp" width="280" height="571" alt=""><i class="ring" style="left:222.4px;top:513.3px;width:40.6px;height:40.6px;border-radius:20.3px"></i></div></div>
+<div class="esc esc1"><div class="zoom1 cap"><img src="guia/p2.webp" width="280" height="571" alt=""><i class="ring" style="left:114.1px;top:306.9px;width:126.8px;height:28.4px;border-radius:7.1px"></i></div></div>
+<div class="esc esc2"><div class="zoom2 cap"><img src="guia/p3.webp" width="280" height="571" alt=""><i class="ring" style="left:16.2px;top:490.0px;width:119.7px;height:28.4px;border-radius:7.1px"></i></div></div>
+<div class="esc esc3"><div class="zoom3 cap"><img src="guia/p4.webp" width="280" height="571" alt=""><i class="ring" style="left:211.0px;top:22.8px;width:50.7px;height:23.3px;border-radius:11.7px"></i><i class="ring" style="left:225.7px;top:156.7px;width:42.6px;height:20.3px;border-radius:10.1px"></i></div></div>
+<div class="esc esc4 fin"><div class="cel"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><div class="nuevo"><img src="icon.png" alt="" onerror="this.src='guia/icono.png'"><i class="ring" style="inset:-6px;border-radius:20px"></i></div></div></div>
+</div>
+<ol><li class="fila fila0"><span class="n">1</span><span>Toca los <b>3 puntos</b> de Safari</span></li><li class="fila fila1"><span class="n">2</span><span>Toca <b>Compartir</b></span></li><li class="fila fila2"><span class="n">3</span><span>Toca <b>Agregar a Inicio</b></span></li><li class="fila fila3"><span class="n">4</span><span>Deja activado <b>Abrir como app web</b> y toca <b>Agregar</b></span></li><li class="fila fila4"><span class="n">5</span><span>Abre <b>PlanifyKOF</b> desde el icono nuevo</span></li></ol>
+<div class="acc"><button class="pri" id="guia-ok">Ya la agregué</button><button class="sec" id="guia-skip">Continuar sin instalar</button></div>
+</div>
+<script>
+(function(){
+ try{
+  var ua=navigator.userAgent||"";
+  var ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  var safari=/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  var instalada=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+  var g=document.getElementById("guia-ios"),visto=false;
+  try{visto=sessionStorage.getItem("guia_ios")==="1"}catch(e){}
+  if(ios&&safari&&!instalada&&!visto)g.style.display="block";
+  function cerrar(){g.style.display="none";try{sessionStorage.setItem("guia_ios","1")}catch(e){}}
+  document.getElementById("guia-ok").onclick=cerrar;
+  document.getElementById("guia-skip").onclick=cerrar;
+ }catch(e){}
+})();
+</script></div>
+  <picture id="splash">
+      <source srcset="splash/img/light-1x.png 1x, splash/img/light-2x.png 2x, splash/img/light-3x.png 3x, splash/img/light-4x.png 4x" media="(prefers-color-scheme: light)">
+      <source srcset="splash/img/dark-1x.png 1x, splash/img/dark-2x.png 2x, splash/img/dark-3x.png 3x, splash/img/dark-4x.png 4x" media="(prefers-color-scheme: dark)">
+      <img class="center" aria-hidden="true" src="splash/img/light-1x.png" alt="">
+  </picture>
+  <div id="splash-barra" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:2147482000;transition:opacity .15s ease">
+<div id="splash-barra-pista"><i id="splash-barra-relleno"></i></div>
+</div>
+<style id="splash-barra-estilo">
+#splash-barra-pista{position:absolute;left:50%;bottom:30%;width:min(46vw,160px);height:2px;margin-left:calc(min(46vw,160px) / -2);background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden}
+#splash-barra-relleno{display:block;height:100%;width:0;background:#fff;border-radius:2px;transition:width .12s linear}
+#splash-barra.fin #splash-barra-relleno{transition:width .2s ease-out}
+</style>
+<script id="splash-barra-script">
+(function(){
+var MENSAJE_LISTO=1, ESPERA_TRAS_MENSAJE=350, MINIMO=1200, TOPE=15000;
+var ov=document.getElementById('splash-barra'),rel=document.getElementById('splash-barra-relleno'),sp=document.getElementById('splash');
+if(sp){var c=sp.cloneNode(true);c.removeAttribute('id');ov.insertBefore(c,ov.firstChild);}
+var t0=performance.now(),cerrado=false,programado=false;
+function cerrar(){if(cerrado)return;cerrado=true;console.log('[PlanifyKOF] login abierto a '+Math.round(performance.now())+' ms');ov.className='fin';rel.style.width='100%';setTimeout(function(){ov.style.opacity='0';setTimeout(function(){ov.remove()},170)},220)}
+function paso(){if(cerrado)return;var s=(performance.now()-t0)/1000;rel.style.width=(92*(1-Math.exp(-s/2.2)))+'%';requestAnimationFrame(paso)}
+requestAnimationFrame(paso);
+function listo(){if(cerrado||programado)return;programado=true;setTimeout(cerrar,Math.max(ESPERA_TRAS_MENSAJE,MINIMO-(performance.now()-t0)))}
+var jc=globalThis.jsConnect;
+if(typeof jc==='function'){globalThis.jsConnect=function(appId,args,dartOnMessage){var n=0;return jc.call(this,appId,args,function(d){n++;if(n<=8)console.log('[PlanifyKOF] mensaje '+n+' de Python a '+Math.round(performance.now())+' ms');if(n===MENSAJE_LISTO)listo();return dartOnMessage(d)})}}
+setTimeout(cerrar,TOPE);
+})();
+</script>
+<script id="trampa-atras">
+(function(){
+var inst=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+if(!inst)return;
+try{history.replaceState({pk:1},'',location.href);history.pushState({pk:2},'',location.href);}catch(e){}
+window.addEventListener('popstate',function(){try{history.pushState({pk:2},'',location.href);console.log('[PlanifyKOF] atras del borde bloqueado');}catch(e){}});
+})();
+</script>
+<script src="flutter_bootstrap.js" async=""></script>
+
+
+
+</body></html>
