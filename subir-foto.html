@@ -1,17 +1,134 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PlanifyKOF</title>
-<meta http-equiv="refresh" content="0; url=https://planifykof.com/">
-<script>location.replace("https://planifykof.com/subir-foto.html" + location.search);</script>
+<title>Subir foto - PlanifyKOF</title>
 <style>
-body { font-family: sans-serif; background: #F2F0EA; color: #111; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; text-align: center; }
-a { color: #E4122A; font-weight: 700; }
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap');
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: #F2F0EA; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+.caja { background: white; border-radius: 12px; padding: 32px 24px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+.titulo { font-family: 'Archivo Black', sans-serif; font-size: 20px; margin-bottom: 4px; }
+.titulo span { color: #E4122A; }
+.sub { color: #8A8D91; font-size: 12px; margin-bottom: 24px; }
+input[type=file] { display: block; margin: 0 auto 20px; width: 100%; }
+button { background: #111; color: white; border: none; padding: 14px; width: 100%; border-radius: 6px; font-weight: 700; font-size: 14px; }
+button:disabled { background: #ccc; }
+.mensaje { margin-top: 16px; font-size: 13px; }
+.ok { color: #1FAA59; }
+.error { color: #E4122A; }
 </style>
 </head>
 <body>
-<p>PlanifyKOF cambió de dirección.<br><a href="https://planifykof.com/">planifykof.com</a></p>
+<div class="caja">
+  <div class="titulo">SUBIR <span>FOTO</span></div>
+  <div class="sub">Elige tu foto de perfil para PlanifyKOF</div>
+  <input type="file" id="archivo" accept="image/*">
+  <button id="btnSubir">SUBIR FOTO</button>
+  <div class="mensaje" id="mensaje"></div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://amkhmonrextiphtldags.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GjZZmjKqWOlBwMGawqK4mQ_js6oy_D3";
+
+const params = new URLSearchParams(window.location.search);
+const usuarioId = params.get("u");
+const codigo = params.get("c") || "user";
+
+const LADO_MAX = 640;   // píxeles del lado más largo: sobra para un avatar y pesa poco
+
+function cargarImagen(archivo) {
+  return new Promise((resolver, rechazar) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolver(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rechazar(new Error("no se puede leer")); };
+    img.src = url;
+  });
+}
+
+async function aJpeg(archivo) {
+  const img = await cargarImagen(archivo);
+  const ancho0 = img.naturalWidth, alto0 = img.naturalHeight;
+  if (!ancho0 || !alto0) throw new Error("imagen vacía");
+  const escala = Math.min(1, LADO_MAX / Math.max(ancho0, alto0));
+  const ancho = Math.max(1, Math.round(ancho0 * escala)), alto = Math.max(1, Math.round(alto0 * escala));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ancho; lienzo.height = alto;
+  const ctx = lienzo.getContext("2d");
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.drawImage(img, 0, 0, ancho, alto);
+  const blob = await new Promise((resolver) => lienzo.toBlob(resolver, "image/jpeg", 0.85));
+  if (!blob || blob.size === 0) throw new Error("no se pudo convertir");
+  return blob;
+}
+
+document.getElementById("btnSubir").addEventListener("click", async () => {
+  const input = document.getElementById("archivo");
+  const mensaje = document.getElementById("mensaje");
+  const boton = document.getElementById("btnSubir");
+
+  if (!input.files || !input.files[0]) {
+    mensaje.textContent = "Primero elige una foto.";
+    mensaje.className = "mensaje error";
+    return;
+  }
+  if (!usuarioId) {
+    mensaje.textContent = "Link inválido (falta usuario).";
+    mensaje.className = "mensaje error";
+    return;
+  }
+
+  boton.disabled = true;
+  mensaje.textContent = "Preparando y subiendo...";
+  mensaje.className = "mensaje";
+
+  const nombreArchivo = codigo + "_" + Date.now() + ".jpg";
+
+  try {
+    // La foto se convierte a JPEG en el propio celular antes de subirla (las fotos del iPhone vienen en HEIC y la app no las puede mostrar).
+    let archivo;
+    try {
+      archivo = await aJpeg(input.files[0]);
+    } catch (e) {
+      mensaje.textContent = "No se pudo leer esa foto. Prueba con otra.";
+      mensaje.className = "mensaje error";
+      boton.disabled = false;
+      return;
+    }
+    const subida = await fetch(`${SUPABASE_URL}/storage/v1/object/fotos-perfil/${nombreArchivo}`, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": "image/jpeg" },
+      body: archivo,
+    });
+    if (!subida.ok) throw new Error("fallo subida");
+
+    const urlPublica = `${SUPABASE_URL}/storage/v1/object/public/fotos-perfil/${nombreArchivo}`;
+
+    const rpc = await fetch(`${SUPABASE_URL}/rest/v1/rpc/actualizar_mi_foto`, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_usuario_id: parseInt(usuarioId), p_foto_url: urlPublica }),
+    });
+    if (!rpc.ok) throw new Error("fallo guardar");
+
+    mensaje.textContent = "¡Listo! Volviendo a la app...";
+    mensaje.className = "mensaje ok";
+    setTimeout(() => {
+      // Vuelve al mismo sitio donde estaba la persona (el de GitHub o planifykof.com).
+      window.location.href = location.hostname.endsWith("github.io")
+        ? "https://jtcapsco-alt.github.io/PlanifyKof-web/app/"
+        : "https://planifykof.com/";
+    }, 1500);
+  } catch (err) {
+    mensaje.textContent = "Algo salió mal, intenta de nuevo.";
+    mensaje.className = "mensaje error";
+    boton.disabled = false;
+  }
+});
+</script>
 </body>
 </html>

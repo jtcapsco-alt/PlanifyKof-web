@@ -37,6 +37,35 @@ const params = new URLSearchParams(window.location.search);
 const usuarioId = params.get("u");
 const codigo = params.get("c") || "user";
 
+const LADO_MAX = 640;   // píxeles del lado más largo: sobra para un avatar y pesa poco
+
+function cargarImagen(archivo) {
+  return new Promise((resolver, rechazar) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolver(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rechazar(new Error("no se puede leer")); };
+    img.src = url;
+  });
+}
+
+async function aJpeg(archivo) {
+  const img = await cargarImagen(archivo);
+  const ancho0 = img.naturalWidth, alto0 = img.naturalHeight;
+  if (!ancho0 || !alto0) throw new Error("imagen vacía");
+  const escala = Math.min(1, LADO_MAX / Math.max(ancho0, alto0));
+  const ancho = Math.max(1, Math.round(ancho0 * escala)), alto = Math.max(1, Math.round(alto0 * escala));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ancho; lienzo.height = alto;
+  const ctx = lienzo.getContext("2d");
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.drawImage(img, 0, 0, ancho, alto);
+  const blob = await new Promise((resolver) => lienzo.toBlob(resolver, "image/jpeg", 0.85));
+  if (!blob || blob.size === 0) throw new Error("no se pudo convertir");
+  return blob;
+}
+
 document.getElementById("btnSubir").addEventListener("click", async () => {
   const input = document.getElementById("archivo");
   const mensaje = document.getElementById("mensaje");
@@ -54,16 +83,25 @@ document.getElementById("btnSubir").addEventListener("click", async () => {
   }
 
   boton.disabled = true;
-  mensaje.textContent = "Subiendo...";
+  mensaje.textContent = "Preparando y subiendo...";
   mensaje.className = "mensaje";
 
-  const archivo = input.files[0];
   const nombreArchivo = codigo + "_" + Date.now() + ".jpg";
 
   try {
+    // La foto se convierte a JPEG en el propio celular antes de subirla (las fotos del iPhone vienen en HEIC y la app no las puede mostrar).
+    let archivo;
+    try {
+      archivo = await aJpeg(input.files[0]);
+    } catch (e) {
+      mensaje.textContent = "No se pudo leer esa foto. Prueba con otra.";
+      mensaje.className = "mensaje error";
+      boton.disabled = false;
+      return;
+    }
     const subida = await fetch(`${SUPABASE_URL}/storage/v1/object/fotos-perfil/${nombreArchivo}`, {
       method: "POST",
-      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": archivo.type },
+      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": "image/jpeg" },
       body: archivo,
     });
     if (!subida.ok) throw new Error("fallo subida");
@@ -80,7 +118,10 @@ document.getElementById("btnSubir").addEventListener("click", async () => {
     mensaje.textContent = "¡Listo! Volviendo a la app...";
     mensaje.className = "mensaje ok";
     setTimeout(() => {
-      window.location.href = "https://planifykof.com/";
+      // Vuelve al mismo sitio donde estaba la persona (el de GitHub o planifykof.com).
+      window.location.href = location.hostname.endsWith("github.io")
+        ? "https://jtcapsco-alt.github.io/PlanifyKof-web/app/"
+        : "https://planifykof.com/";
     }, 1500);
   } catch (err) {
     mensaje.textContent = "Algo salió mal, intenta de nuevo.";
